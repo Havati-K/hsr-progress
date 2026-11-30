@@ -108,7 +108,10 @@ select{font:inherit;font-size:.88rem;padding:7px 10px;border-radius:9px;border:1
 .rbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;border-top:1px dashed var(--line)}.rbody>div{min-width:0;padding-top:8px}
 @media (max-width:640px){.rhead{grid-template-columns:1.1em auto minmax(0,1fr) auto}.rno{display:none}.rsets{grid-column:2/-1;grid-row:2}.rtags{grid-column:2/-1;grid-row:3}.rtags:empty{display:none}.rox{display:none}.rpct{grid-column:4;grid-row:1}}
 .gearsec{padding:10px 16px 14px;border-top:1px dashed var(--line)}
-.gearsec h4{margin:0 0 8px;font-size:.78rem;letter-spacing:.06em;color:var(--accent);font-weight:600}
+.gearsec h4{margin:0;font-size:.78rem;letter-spacing:.06em;color:var(--accent);font-weight:600}
+.gearhead{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:0 0 8px}
+.misslist{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto}
+.missx{background:var(--bad-soft);color:var(--bad);font-weight:700;font-size:.74rem;padding:2px 8px;border-radius:6px;white-space:nowrap}
 .gear{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 @media (max-width:980px){.gear{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.gear{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1095,7 +1098,9 @@ function gearBlock(c){
     :!c.lc?'<div class="lcline"><span class="k">광추</span><b>착용 안 함</b></div>'
     :'<div class="lcline"><span class="k">광추</span><b>'+esc(c.lc.n)+'</b><span class="muted">'+(c.lc.rar?c.lc.rar+'성 · ':'')+'Lv.'+c.lc.lv+' · 중첩 '+c.lc.r+'</span>'
       +(lck?'<span class="okx '+(lck.ok?'o':'x')+'">'+(lck.ok?lck.why:'세팅 탭 추천 아님')+'</span>':'')+'</div>';
-  return '<div class="gearsec"><h4>장비 현황</h4>'+lc+'<div class="gear">'+cells+'</div><p>● 유효 부옵 · »n 추가 강화 횟수 · 빨간 주옵은 시트 기준과 다른 부위 · 노란 +숫자는 +15 미만</p></div>';
+  const miss=(c.checks||[]).filter(x=>!x.ok);
+  const missH=miss.length?'<span class="misslist" aria-label="미달성 항목">'+miss.map(x=>'<span class="missx">'+esc(x.k)+'</span>').join('')+'</span>':'';
+  return '<div class="gearsec"><div class="gearhead"><h4>장비 현황</h4>'+missH+'</div>'+lc+'<div class="gear">'+cells+'</div><p>● 유효 부옵 · »n 추가 강화 횟수 · 빨간 주옵은 시트 기준과 다른 부위 · 노란 +숫자는 +15 미만</p></div>';
 }
 const dkey=c=>c.routes?c.name+'#'+c.routes[c.ri].label+'#'+c.ri:c.name;
 function detail(c){
@@ -1106,7 +1111,7 @@ function detail(c){
   const score=c.hy?'<div class="score"><b>'+c.hy.total+'</b><div class="chips">'+hitChips(c.hy)+'</div><small>유효 부옵 명중 · '+(c.hyCustom?'내가 설정한 유효 옵션':'HoYoLAB 추천 옵션')+(c.sh?' · 세팅 탭 기준 '+c.sh.total:'')+'</small></div>':'';
   const rec=c.rec.length?'<div class="rec"><h4>주옵 추천</h4><ul>'+c.rec.map(recLine).join('')+'</ul></div>':'';
   return '<div class="detail-head" data-close style="--tier:'+tier(c.total)+'"><div class="who"><h3><button type="button" class="whobtn" data-close aria-expanded="true" title="누르면 접혀요"><span class="caret" aria-hidden="true">▸</span>'+esc(c.name)+'</button></h3>'+(c.rank>0?'<span class="eid">+ '+c.rank+'</span>':'')+(c.routes?'<span class="buildtag">루트 '+(c.ri+1)+' · '+esc(c.routes[c.ri].label)+(c.routes[c.ri].alt?' (대체)':'')+' 기준</span>':c.build?'<span class="buildtag">'+esc(c.build)+'</span>':'')+'</div>'
-    +'<div class="pctbox"><span class="pct">'+(c.total==null?'—':c.total.toFixed(1)+'<span style="font-size:.55em">%</span>')+'</span><span class="pct-l">'+(c.total==null?'목표 수치 없음':'수치 달성률 · <b class="grade">'+grade(c.total)[0]+'</b>')+dl+'</span></div>'
+    +'<div class="pctbox"><span class="pct">'+(c.total==null?'—':c.total.toFixed(1)+'<span style="font-size:.55em">%</span>')+'</span>'+(c.total==null||dl?'<span class="pct-l">'+(c.total==null?'목표 수치 없음':'')+dl+'</span>':'')+'</div>'
     +'<button type="button" class="close" data-close aria-label="닫기">✕</button>'
     +(c.total==null?'':'<div class="bar"><i style="width:'+c.total.toFixed(1)+'%"></i></div>')+'</div>'
     +gearBlock(c)+(c.routes?routeBlock(c)+'<div class="detail-body common"><div>'+score+'</div><div>'+subBlock(c)+'</div></div>'

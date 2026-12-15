@@ -28,6 +28,61 @@
   --accent:#9aa6ff; --gold:#e3b65c; --gold-soft:#3a2f17; --star:#f0c45a;
   --track:#252a43; --rare:#5aa6ff; --epic:#b583ff; --unique:#ffd23f; --legend:#8fe33b; --good:#5cc894; --good-soft:#163527; --warn:#e3b65c; --bad:#f07a73; --bad-soft:#3e1e1e; color-scheme:dark}
 *{box-sizing:border-box}
+/* ===== 파티 탭 ===== */
+.pgnav{display:flex;gap:6px}
+.pgnav button{border-radius:999px;padding:6px 16px}
+.pgnav button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+body.attic .wrap>:not(header):not(.pgnav):not(#attic){display:none!important}
+body:not(.attic) #attic{display:none}
+#attic{display:grid;gap:12px}
+.at-head{display:grid;gap:4px} .at-head p{margin:0;color:var(--muted);max-width:72ch;font-size:.9rem}
+.at-next{background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.at-next b{font-family:var(--display);font-weight:400;font-size:1.3rem}
+.at-next small{color:var(--muted);font-size:.84rem}
+.at-party{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.at-party.open{border-color:var(--accent)}
+.at-ph{width:100%;display:grid;grid-template-columns:1em 1.6em auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;padding:12px 16px 14px;position:relative;cursor:pointer}
+.at-ph:hover,.at-party.open .at-ph{background:var(--sunk)}
+.at-no{color:var(--muted);font-family:var(--mono);font-size:.85rem}
+.at-name{font-family:var(--display);font-size:1.2rem}
+.at-meta{font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at-pct{font-family:var(--mono);font-weight:700;font-size:1.05rem}
+.at-pbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--track)} .at-pbar i{display:block;height:100%}
+.at-party .caret{transition:none}.at-party.open .caret{transform:rotate(90deg)}
+.at-mems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 16px 14px}
+.at-card{flex-direction:column;align-items:stretch}
+.at-card .tile-main{flex:none;width:100%;justify-content:flex-start;padding:10px 12px 4px;align-items:baseline}
+.at-card .at-oxs{justify-content:flex-start;width:100%;align-self:stretch}
+.at-card .tile-main .mp{margin-left:auto;font-family:var(--mono);font-size:.9rem;font-weight:700}
+.at-card.none{border-style:dashed;background:var(--sunk)}
+.at-card.none .tile-main{cursor:default}
+.at-nogear{font-size:.72rem;color:var(--muted);padding:0 12px}
+.at-oxs{display:flex;flex-wrap:wrap;gap:4px 10px;padding:2px 12px 9px;font-size:.76rem;color:var(--muted)}
+.at-oxi{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.at-ox{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:5px;font-weight:700;font-size:.72rem}
+.at-ox.o{background:var(--good-soft);color:var(--good)} .at-ox.x{background:var(--bad-soft);color:var(--bad)} .at-ox.na{background:var(--track);color:var(--muted)}
+@media (max-width:640px){.at-mems{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.at-mem{border:1px solid var(--line);border-radius:10px;padding:7px 9px 9px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;position:relative;overflow:hidden}
+.at-mem b{font-weight:600;font-size:.88rem;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-mem .mp{font-family:var(--mono);font-size:.85rem;font-weight:700}
+.at-mem .mx{font-size:.68rem;font-weight:700;color:var(--bad);background:var(--bad-soft);border-radius:5px;padding:0 5px}
+.at-mem.none{border-style:dashed;background:var(--sunk)}
+.at-mem .mbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--track)} .at-mem .mbar i{display:block;height:100%}
+.at-tasks{list-style:none;margin:0;padding:2px 16px 6px;border-top:1px dashed var(--line)}
+.at-task{display:grid;grid-template-columns:1.8em minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.at-task:last-child{border-bottom:0}
+.at-task .tn{color:var(--muted);font-family:var(--mono);font-size:.8rem;padding-top:2px}
+.at-task .tl{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.at-task .tl b{font-weight:600}
+.at-task .td{font-size:.82rem;color:var(--muted)} .at-task .tf{font-size:.76rem;color:var(--gold)}
+.at-kind{font-size:.68rem;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.at-kind.x{background:var(--bad-soft);color:var(--bad)} .at-kind.main{background:var(--gold-soft);color:var(--gold)} .at-kind.num{background:var(--track);color:var(--muted)} .at-kind.new{background:var(--sunk);color:var(--accent);border:1px solid var(--line)}
+.at-party:not(.all) .at-task.extra{display:none}
+.at-more{border:0;background:none;color:var(--accent);padding:2px 16px 14px;font-size:.84rem}
+.at-done{padding:0 16px 14px;color:var(--good);font-size:.86rem}
+.at-rule{font-size:.84rem;color:var(--muted)} .at-rule ol{margin:6px 0 0;padding-left:1.2em;display:grid;gap:3px}
+.at-empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:18px;color:var(--muted)}
+.at-body{display:grid;grid-template-rows:0fr} .at-party.open .at-body{grid-template-rows:1fr} .at-body>div{overflow:hidden;min-height:0}
+@media (prefers-reduced-motion:no-preference){.at-body{transition:grid-template-rows .4s var(--ease)}.at-party .caret{transition:transform .3s var(--ease)}}
 :root{--ease:cubic-bezier(.4,0,.2,1)}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
 .wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
@@ -220,6 +275,8 @@ tr:last-child td{border-bottom:0}
     <p>HoYoLAB 캐릭터 데이터를 붙여넣으면 붕스 세팅정리 시트의 '세팅'·'종결' 기준과 비교해, 세트와 부위별 주옵이 맞는지(O/X), 수치가 몇 % 채워졌는지, 유효 부옵이 몇 번 붙었는지, 어느 부위를 바꾸면 좋은지 보여줘요. 모든 계산은 이 브라우저 안에서만 해요.</p>
     <div class="src" id="src"></div>
   </header>
+  <nav class="pgnav" aria-label="페이지"><button type="button" data-page="main" aria-pressed="true">진척도</button><button type="button" data-page="attic" aria-pressed="false">파티</button></nav>
+  <section id="attic" aria-labelledby="attic-h"></section>
 
   <div class="inputs">
     <section class="panel" aria-labelledby="in-h">
@@ -1012,6 +1069,7 @@ function recompute(){
   render();
 }
 function render(){
+  if(state.page==='attic') setTimeout(renderAttic,0);
   if(typeof favTimer!=='undefined'&&favTimer){clearTimeout(favTimer);favTimer=null}
   const res=state.result, done=res.done, jm=state.mode==='jong';
   document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===state.mode)));
@@ -1159,8 +1217,9 @@ function placePanel(anim){
   if(!anim) document.querySelectorAll('.detail.closing').forEach(x=>x.remove());
   const old=$('detail');
   document.querySelectorAll('.tile.open').forEach(x=>{x.classList.remove('open');x.querySelector('.tile-main').setAttribute('aria-expanded','false')});
-  const c=state.open&&(state.list||[]).find(x=>x.name===state.open);
-  const tiles=[...document.querySelectorAll('#grid .tile')], i=c?tiles.findIndex(x=>x.dataset.tile===c.name):-1;
+  const inAt=state.page==='attic';
+  const c=state.open&&((inAt?state.atList:state.list)||[]).find(x=>x.name===state.open);
+  const tiles=[...document.querySelectorAll(inAt?'#attic .tile':'#grid .tile')], i=c?tiles.findIndex(x=>x.dataset.tile===c.name):-1;
   if(!c||i<0){ state.open=c?state.open:null; if(old){ anim?slideOut(old):old.remove(); } return null; }
   const top=tiles[i].offsetTop; let last=i; while(last+1<tiles.length&&tiles[last+1].offsetTop===top) last++;
   let el, from=0;
@@ -1216,7 +1275,7 @@ $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;c
 $('reset').addEventListener('click',()=>{LS.del(K.data);LS.del(K.hist+'jong');LS.del(K.hist+'set');Object.assign(state,{chars:EXAMPLE,isExample:true,when:EXAMPLE_DATE});recompute();status('status','저장된 내 데이터와 기록을 지웠어요. 처음 상태로 돌아왔어요.','ok')});
 // 즐겨찾기: 별은 바로 바뀌고, 순서는 마지막으로 누른 뒤 3초 후에 반영
 let favTimer=null;
-$('grid').addEventListener('click',e=>{
+const gridClick=e=>{
   const s=e.target.closest('[data-star]');
   if(s){
     const n=s.dataset.star, on=!state.fav.has(n);
@@ -1228,6 +1287,9 @@ $('grid').addEventListener('click',e=>{
   }
   const o=e.target.closest('[data-open]');
   if(o){
+    // 파티 탭: 접힌 파티의 캐릭터를 열면 그 파티도 같이 펼침
+    const ps=o.closest('.at-party');
+    if(ps&&!ps.classList.contains('open')){ const ph=ps.querySelector('[data-atp]'), pi=+ph.dataset.atp; state.atTouched=true; state.atOpen.add(pi); LS.set(K.attic+':open',[...state.atOpen]); ps.classList.add('open'); ph.setAttribute('aria-expanded','true'); }
     state.open=state.open===o.dataset.open?null:o.dataset.open;
     const el=placePanel(true);
     if(el) el._ready.then(()=>{ if(el.isConnected) el.scrollIntoView({block:'nearest',behavior:RM()?'auto':'smooth'}) });
@@ -1235,7 +1297,7 @@ $('grid').addEventListener('click',e=>{
   }
   const rt=e.target.closest('[data-route]');
   if(rt){
-    const c=state.result.done.find(x=>x.name===state.open), det=$('detail'); if(!c||!c.routes||!det) return;
+    const c=(state.page==='attic'?state.atList||[]:state.result.done).find(x=>x.name===state.open), det=$('detail'); if(!c||!c.routes||!det) return;
     const i=+rt.dataset.route, cur=state.ropen[c.name]!==undefined?state.ropen[c.name]:c.ri;
     if(i===cur) state.ropen[c.name]=-1;
     else{
@@ -1252,7 +1314,8 @@ $('grid').addEventListener('click',e=>{
     return;
   }
   if(e.target.closest('[data-close]')) closePanel();
-});
+};
+$('grid').addEventListener('click',gridClick); $('attic').addEventListener('click',gridClick);
 // 루트를 바꿨을 때: 머리(%·막대)·장비 현황·공통 칸만 새로 그리고, 카드 막대도 맞춤
 function refreshParts(c,det){
   const tmp=document.createElement('div'); tmp.innerHTML=detail(c);
@@ -1267,6 +1330,125 @@ function refreshParts(c,det){
   const edge=document.querySelector('.tile[data-tile="'+CSS.escape(c.name)+'"] .edge');
   if(edge){ const ei=edge.querySelector('i'); if(c.total==null) edge.innerHTML=''; else if(ei){ ei.style.width=c.total.toFixed(1)+'%'; ei.style.background=tier(c.total); } else edge.innerHTML='<i style="width:'+c.total.toFixed(1)+'%;background:'+tier(c.total)+'"></i>'; }
 }
+// ===== 파티 탭: 정해둔 파티 순서대로 유물·행적 할 일 =====
+const ATTIC_TEAMS=[
+  ['환락',['은랑 LV.999','에이언즈★아하','효광','펄']],
+  ['카스토리스',['카스토리스','키레네','트리비','히아킨']],
+  ['아처',['아처','스파클','은랑','단항•등황']],
+  ['아케론',['아케론','천야•블레이드','로빈•서머레토','어벤츄린']],
+  ['반디',['반디','달리아','망귀인','영사']],
+  ['세이버',['세이버','선데이','정운','곽향']],
+  ['파이논',['파이논','브로냐','개척자•기억','링스']],
+  ['카프카',['카프카','블랙스완','완•매','갤러거']],
+  ['비소',['비소','토파즈','로빈','부현']],
+];
+K.attic='hsr-jong5:attic';
+state.page=(location.hash==='#party'||location.hash==='#attic'||LS.get(K.attic+':page')==='attic')?'attic':'main';
+state.atOpen=new Set(LS.get(K.attic+':open')||[]); state.atAll=new Set();
+const atSheet=n=>state.setting.find(s=>s.n===n)||state.setting.find(s=>s.n===ALIAS[n]);
+function atTasks(n,c){
+  const T=[]; const sh=atSheet(n), b=sh?sh.builds[c&&c.ri?c.ri:0]||sh.builds[0]:null;
+  const opt=a=>a&&a.length?a.slice(0,2).join(' 또는 '):'';
+  if(!c){
+    T.push({kind:'new',who:n,what:'유물 처음부터 맞추기',detail:b?[b.trace?'행적 '+b.trace.join(','):'',b.t&&b.t.length?'목표 '+b.t.map(t=>STATK[t[0]]?STATK[t[0]][1]+' '+t[1]:'').filter(Boolean).join(', '):''].filter(Boolean).join(' · '):'',
+      farm:b?['터널 유물 · '+opt(b.cav),'차원 장신구 · '+opt(b.orn)].join('  |  '):''});
+    return T;
+  }
+  const recBy={}; for(const r of c.rec||[]) if(r.kind==='swap') recBy[r.pos]=r;
+  const posOf={'몸통 주옵':3,'신발 주옵':4,'구체 주옵':5,'매듭 주옵':6};
+  for(const x of c.checks){
+    if(x.ok||x.info||x.k==='광추') continue;
+    const pos=posOf[x.k], r=pos?recBy[pos]:null;
+    T.push({kind:'x',who:n,what:x.k+' '+x.cur+' → '+x.tgt,
+      detail:r?r.changes.map(z=>z[0]+' '+z[1]+' → '+z[2]).join(', '):'',
+      farm:x.k==='4세트'?'터널 유물 · '+x.tgt:x.k==='장신구'?'차원 장신구 · '+x.tgt:x.k==='행적'?'행적 재료':pos?(pos<=4?'터널 유물 · '+opt(b&&b.cav):'차원 장신구 · '+opt(b&&b.orn)):''});
+    if(r) r.used=1;
+  }
+  for(const r of c.rec||[]){
+    if(r.used) continue;
+    const ch=r.changes.map(z=>z[0]+' '+z[1]+' → '+z[2]).join(', ');
+    if(r.kind==='level'){ if(!ch) continue; T.push({kind:'main',who:n,what:'강화 먼저 · '+r.slot,detail:'주옵만 +15로 올려도 '+ch,farm:''}); }
+    else T.push({kind:'main',who:n,what:r.slot+' 주옵 '+r.from+' → '+r.to,detail:ch,farm:r.pos<=4?'터널 유물 · '+opt(b&&b.cav):'차원 장신구 · '+opt(b&&b.orn)});
+  }
+  const top=c.sub&&c.sub.relic&&c.sub.relic[0];
+  for(const i of c.items||[]) if(i.p<99.95) T.push({kind:'num',who:n,what:i.k+' '+i.cur+' → '+i.tgt,gap:100-i.p,
+    detail:top?'부옵 교체 1순위 · '+top.slot+'('+top.set+') 유효 부옵 '+top.lines+'줄':'',farm:''});
+  return T;
+}
+function atData(){
+  if(state.isExample||!state.chars||!state.chars.length) return null;
+  const res=state.mode==='set'?state.result:analyze2(state.chars,state.jong,state.setting,'set');
+  const find=n=>res.done.find(x=>x.name===n)||res.done.find(x=>x.name===ALIAS[n]);
+  return ATTIC_TEAMS.map(([name,ms],pi)=>{
+    const mem=ms.map(n=>{const c=find(n);return {n,c,p:c?(c.total!=null?c.total:(c.allOk?100:0)):0}});
+    const all=mem.flatMap(m=>atTasks(m.n,m.c));
+    const ord={x:0,main:1,num:2,new:3};
+    all.sort((a,b)=>ord[a.kind]-ord[b.kind]||(a.kind==='num'?b.gap-a.gap:0));
+    return {pi,name,mem,tasks:all,p:mem.reduce((s,m)=>s+m.p,0)/mem.length,none:mem.filter(m=>!m.c).length};
+  });
+}
+// 카드 아래 O/X: 광추 / 유물(4세트·몸통·신발) / 장신구(장신구 세트·구체·매듭) / 행적
+function atOX(n,c){
+  let ch=c?c.checks:null;
+  if(!c){ try{ const sh=atSheet(n), raw=state.chars.find(x=>keysFor(x).includes(norm(ALIAS[n]||n)));
+    if(sh&&raw){ const r=buildChecks(sh.builds[0],raw,n); ch=[r.lc,r.trace].filter(Boolean); } }catch(e){} }
+  const by=k=>(ch||[]).find(x=>x.k===k);
+  const grp=ks=>{ if(!c) return false; const xs=ks.map(by).filter(Boolean); return xs.length?xs.every(x=>x.ok):null; };
+  const one=k=>{ const x=by(k); return x?x.ok:null; };
+  return [['광추',one('광추')],['유물',grp(['4세트','몸통 주옵','신발 주옵'])],['장신구',grp(['장신구','구체 주옵','매듭 주옵'])],['행적',one('행적')]];
+}
+const AT_KIND={x:['x','X 해결'],main:['main','주옵'],num:['num','수치'],new:['new','처음부터']};
+function renderAttic(){
+  const el=$('attic'); if(!el||state.page!=='attic') return;
+  const D=atData();
+  const head='<div class="at-head"><span class="eyebrow">파티</span><h2 id="attic-h" style="font-size:1.8rem">내가 정한 육성 순서</h2><p>정해둔 9개 파티를 순서대로, 각 캐릭터의 X 항목과 모자란 수치를 할 일로 줄 세웠어요. 위 파티부터 하나씩 끝내면 돼요. 세팅 기준으로 계산해요.</p></div>';
+  if(!D){ el.innerHTML=head+'<div class="at-empty">진척도 탭에서 HoYoLAB 데이터를 먼저 붙여넣어 주세요.</div>'; return; }
+  state.atList=D.flatMap(d=>d.mem.filter(m=>m.c).map(m=>m.c));
+  const first=D.find(d=>d.tasks.length);
+  if(!state.atTouched && first && !state.atOpen.size) state.atOpen.add(first.pi);
+  const next=first?first.tasks[0]:null;
+  const nextH=next?'<div class="at-next"><span class="eyebrow">지금 할 일</span><b>'+esc(next.who)+' · '+esc(next.what)+'</b><small>'+esc([first.pi+1+'번 파티('+first.name+')',next.detail,next.farm].filter(Boolean).join(' · '))+'</small></div>':'';
+  const LIM=6;
+  const parties=D.map(d=>{
+    const open=state.atOpen.has(d.pi), all=state.atAll.has(d.pi);
+    const ox=v=>v==null?'<span class="at-ox na">—</span>':'<span class="at-ox '+(v?'o':'x')+'">'+(v?'O':'X')+'</span>';
+    const mems=d.mem.map(m=>{ const oxs='<div class="at-oxs">'+atOX(m.n,m.c).map(([k,v])=>'<span class="at-oxi">'+k+' '+ox(v)+'</span>').join('')+'</div>';
+      return m.c?'<div class="tile at-card'+(state.open===m.n?' open':'')+'" data-tile="'+esc(m.n)+'"><button type="button" class="tile-main" data-open="'+esc(m.n)+'" aria-expanded="'+(state.open===m.n)+'" aria-controls="detail"><span class="nm">'+esc(m.n)+'</span>'+(m.c.rank>0?'<span class="eid">+ '+m.c.rank+'</span>':'')+'<span class="mp" style="color:'+tier(m.p)+'">'+Math.round(m.p)+'%</span></button>'+oxs
+          +'<span class="edge" aria-hidden="true"><i style="width:'+m.p.toFixed(1)+'%;background:'+tier(m.p)+'"></i></span></div>'
+        :'<div class="tile at-card none" data-tile="'+esc(m.n)+'"><div class="tile-main" aria-disabled="true"><span class="nm">'+esc(m.n)+'</span><span class="mp" style="color:var(--muted)">0%</span></div><div class="at-nogear">유물 없음 · 열어볼 진척도가 아직 없어요</div>'+oxs+'<span class="edge" aria-hidden="true"></span></div>'; }).join('');
+    const tasks=d.tasks.length?'<ol class="at-tasks">'+d.tasks.map((t,i)=>'<li class="at-task'+(i>=LIM?' extra':'')+'"><span class="tn">'+(i+1)+'</span><div><div class="tl"><span class="at-kind '+AT_KIND[t.kind][0]+'">'+AT_KIND[t.kind][1]+'</span><b>'+esc(t.who)+'</b><span>'+esc(t.what)+'</span></div>'
+        +(t.detail?'<div class="td">'+esc(t.detail)+'</div>':'')+(t.farm?'<div class="tf">'+esc(t.farm)+'</div>':'')+'</div></li>').join('')+'</ol>'
+        +(d.tasks.length>LIM?'<button type="button" class="at-more" data-atall="'+d.pi+'">'+(all?'접기':'남은 할 일 '+(d.tasks.length-LIM)+'개 더 보기')+'</button>':'')
+      :'<p class="at-done">이 파티는 할 일이 없어요.</p>';
+    return '<section class="at-party'+(open?' open':'')+(all?' all':'')+'"><button type="button" class="at-ph" data-atp="'+d.pi+'" aria-expanded="'+open+'">'
+      +'<span class="caret" aria-hidden="true">▸</span><span class="at-no">'+(d.pi+1)+'</span><span class="at-name">'+esc(d.name)+'</span>'
+      +'<span class="at-meta">'+(d.tasks.length?'할 일 '+d.tasks.length+'개':'할 일 없음')+(d.none?' · 유물 없는 캐릭터 '+d.none+'명':'')+'</span>'
+      +'<span class="at-pct" style="color:'+tier(d.p)+'">'+d.p.toFixed(1)+'%</span><span class="at-pbar"><i style="width:'+d.p.toFixed(1)+'%;background:'+tier(d.p)+'"></i></span></button>'
+      +'<div class="at-mems">'+mems+'</div><div class="at-body"><div>'+tasks+'</div></div></section>';
+  }).join('');
+  const rule='<details class="panel at-rule"><summary>순서를 정한 방법</summary><ol><li>파티는 정해둔 순서(1 → 9)</li><li>파티 안에서는 X(세트·주옵·행적) → 주옵 교체·강화 추천 → 모자란 수치가 큰 것 → 유물 없는 캐릭터</li><li>파티 %는 네 명의 수치 달성률 평균이고, 유물이 없는 캐릭터는 0%로 넣어요</li><li>광추는 유물·행적이 아니라서 할 일에 넣지 않아요</li><li>장비를 바꾸고 데이터를 다시 붙여넣으면 끝난 일은 자동으로 사라져요</li></ol></details>';
+  el.innerHTML=head+nextH+parties+rule;
+  if(state.open) placePanel(false);
+}
+function setPage(pg){
+  if(state.page!==pg){ state.open=null; const od=$('detail'); if(od) od.remove(); }
+  state.page=pg; LS.set(K.attic+':page',pg);
+  document.body.classList.toggle('attic',pg==='attic');
+  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===pg)));
+  if(pg==='attic') renderAttic();
+  history.replaceState(null,'',pg==='attic'?'#party':location.pathname+location.search);
+}
+document.addEventListener('click',e=>{
+  const pb=e.target.closest('[data-page]'); if(pb){ setPage(pb.dataset.page); window.scrollTo({top:0}); return; }
+  const ph=e.target.closest('[data-atp]');
+  if(ph){ const i=+ph.dataset.atp, sec=ph.closest('.at-party'); state.atTouched=true;
+    if(state.atOpen.has(i)) state.atOpen.delete(i); else state.atOpen.add(i); LS.set(K.attic+':open',[...state.atOpen]);
+    const on=state.atOpen.has(i); sec.classList.toggle('open',on); ph.setAttribute('aria-expanded',String(on)); return; }
+  const mb=e.target.closest('[data-atall]');
+  if(mb){ const i=+mb.dataset.atall, sec=mb.closest('.at-party');
+    if(state.atAll.has(i)) state.atAll.delete(i); else state.atAll.add(i);
+    const on=state.atAll.has(i); sec.classList.toggle('all',on); mb.textContent=on?'접기':'남은 할 일 '+sec.querySelectorAll('.at-task.extra').length+'개 더 보기'; }
+});
 function closePanel(){
   const n=state.open; state.open=null; placePanel(true);
   const b=n&&document.querySelector('[data-open="'+CSS.escape(n)+'"]'); if(b) b.focus();
@@ -1284,6 +1466,7 @@ const sj=LS.get(K.jong);if(sj&&Array.isArray(sj.data)){state.jong=sj.data;state.
 const ss=LS.get(K.set);if(ss&&Array.isArray(ss.data)){state.setting=ss.data;state.setSrc=ss.src}
 const saved=LS.get(K.data);if(saved&&Array.isArray(saved.chars)&&saved.chars[0]&&saved.chars[0].v===3)Object.assign(state,{chars:saved.chars,isExample:false,when:saved.when});
 recompute();
+setPage(state.page);
 </script>
 
 </body>

@@ -28,7 +28,7 @@
   --accent:#9aa6ff; --gold:#e3b65c; --gold-soft:#3a2f17; --star:#f0c45a;
   --track:#252a43; --rare:#5aa6ff; --epic:#b583ff; --unique:#ffd23f; --legend:#8fe33b; --good:#5cc894; --good-soft:#163527; --warn:#e3b65c; --bad:#f07a73; --bad-soft:#3e1e1e; color-scheme:dark}
 *{box-sizing:border-box}
-/* ===== 다락방 ===== */
+/* ===== 파티 탭 ===== */
 .pgnav{display:flex;gap:6px}
 .pgnav button{border-radius:999px;padding:6px 16px}
 .pgnav button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
@@ -50,6 +50,17 @@ body:not(.attic) #attic{display:none}
 .at-pbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--track)} .at-pbar i{display:block;height:100%}
 .at-party .caret{transition:none}.at-party.open .caret{transform:rotate(90deg)}
 .at-mems{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 16px 14px}
+.at-card{flex-direction:column;align-items:stretch}
+.at-card .tile-main{flex:none;width:100%;justify-content:flex-start;padding:10px 12px 4px;align-items:baseline}
+.at-card .at-oxs{justify-content:flex-start;width:100%;align-self:stretch}
+.at-card .tile-main .mp{margin-left:auto;font-family:var(--mono);font-size:.9rem;font-weight:700}
+.at-card.none{border-style:dashed;background:var(--sunk)}
+.at-card.none .tile-main{cursor:default}
+.at-nogear{font-size:.72rem;color:var(--muted);padding:0 12px}
+.at-oxs{display:flex;flex-wrap:wrap;gap:4px 10px;padding:2px 12px 9px;font-size:.76rem;color:var(--muted)}
+.at-oxi{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.at-ox{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;border-radius:5px;font-weight:700;font-size:.72rem}
+.at-ox.o{background:var(--good-soft);color:var(--good)} .at-ox.x{background:var(--bad-soft);color:var(--bad)} .at-ox.na{background:var(--track);color:var(--muted)}
 @media (max-width:640px){.at-mems{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .at-mem{border:1px solid var(--line);border-radius:10px;padding:7px 9px 9px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;position:relative;overflow:hidden}
 .at-mem b{font-weight:600;font-size:.88rem;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -257,7 +268,7 @@ tr:last-child td{border-bottom:0}
 
 </head>
 <body>
-<div style="position:sticky;top:0;z-index:50;background:var(--accent);color:var(--surface);text-align:center;font-size:.8rem;padding:4px 8px">미리보기 페이지예요 · 다락방 탭만 새로 생겼고 나머지는 원래 페이지와 같아요 · 저장된 데이터도 같이 써요</div>
+<div style="position:sticky;top:0;z-index:50;background:var(--accent);color:var(--surface);text-align:center;font-size:.8rem;padding:4px 8px">미리보기 페이지예요 · 파티 탭만 새로 생겼고 나머지는 원래 페이지와 같아요 · 저장된 데이터도 같이 써요</div>
 <div class="wrap">
   <header>
     <div class="eyebrow">붕괴: 스타레일 · 붕스 세팅정리 기준</div>
@@ -265,7 +276,7 @@ tr:last-child td{border-bottom:0}
     <p>HoYoLAB 캐릭터 데이터를 붙여넣으면 붕스 세팅정리 시트의 '세팅'·'종결' 기준과 비교해, 세트와 부위별 주옵이 맞는지(O/X), 수치가 몇 % 채워졌는지, 유효 부옵이 몇 번 붙었는지, 어느 부위를 바꾸면 좋은지 보여줘요. 모든 계산은 이 브라우저 안에서만 해요.</p>
     <div class="src" id="src"></div>
   </header>
-  <nav class="pgnav" aria-label="페이지"><button type="button" data-page="main" aria-pressed="true">진척도</button><button type="button" data-page="attic" aria-pressed="false">다락방</button></nav>
+  <nav class="pgnav" aria-label="페이지"><button type="button" data-page="main" aria-pressed="true">진척도</button><button type="button" data-page="attic" aria-pressed="false">파티</button></nav>
   <section id="attic" aria-labelledby="attic-h"></section>
 
   <div class="inputs">
@@ -1207,8 +1218,9 @@ function placePanel(anim){
   if(!anim) document.querySelectorAll('.detail.closing').forEach(x=>x.remove());
   const old=$('detail');
   document.querySelectorAll('.tile.open').forEach(x=>{x.classList.remove('open');x.querySelector('.tile-main').setAttribute('aria-expanded','false')});
-  const c=state.open&&(state.list||[]).find(x=>x.name===state.open);
-  const tiles=[...document.querySelectorAll('#grid .tile')], i=c?tiles.findIndex(x=>x.dataset.tile===c.name):-1;
+  const inAt=state.page==='attic';
+  const c=state.open&&((inAt?state.atList:state.list)||[]).find(x=>x.name===state.open);
+  const tiles=[...document.querySelectorAll(inAt?'#attic .tile':'#grid .tile')], i=c?tiles.findIndex(x=>x.dataset.tile===c.name):-1;
   if(!c||i<0){ state.open=c?state.open:null; if(old){ anim?slideOut(old):old.remove(); } return null; }
   const top=tiles[i].offsetTop; let last=i; while(last+1<tiles.length&&tiles[last+1].offsetTop===top) last++;
   let el, from=0;
@@ -1264,7 +1276,7 @@ $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;c
 $('reset').addEventListener('click',()=>{LS.del(K.data);LS.del(K.hist+'jong');LS.del(K.hist+'set');Object.assign(state,{chars:EXAMPLE,isExample:true,when:EXAMPLE_DATE});recompute();status('status','저장된 내 데이터와 기록을 지웠어요. 처음 상태로 돌아왔어요.','ok')});
 // 즐겨찾기: 별은 바로 바뀌고, 순서는 마지막으로 누른 뒤 3초 후에 반영
 let favTimer=null;
-$('grid').addEventListener('click',e=>{
+const gridClick=e=>{
   const s=e.target.closest('[data-star]');
   if(s){
     const n=s.dataset.star, on=!state.fav.has(n);
@@ -1283,7 +1295,7 @@ $('grid').addEventListener('click',e=>{
   }
   const rt=e.target.closest('[data-route]');
   if(rt){
-    const c=state.result.done.find(x=>x.name===state.open), det=$('detail'); if(!c||!c.routes||!det) return;
+    const c=(state.page==='attic'?state.atList||[]:state.result.done).find(x=>x.name===state.open), det=$('detail'); if(!c||!c.routes||!det) return;
     const i=+rt.dataset.route, cur=state.ropen[c.name]!==undefined?state.ropen[c.name]:c.ri;
     if(i===cur) state.ropen[c.name]=-1;
     else{
@@ -1300,7 +1312,8 @@ $('grid').addEventListener('click',e=>{
     return;
   }
   if(e.target.closest('[data-close]')) closePanel();
-});
+};
+$('grid').addEventListener('click',gridClick); $('attic').addEventListener('click',gridClick);
 // 루트를 바꿨을 때: 머리(%·막대)·장비 현황·공통 칸만 새로 그리고, 카드 막대도 맞춤
 function refreshParts(c,det){
   const tmp=document.createElement('div'); tmp.innerHTML=detail(c);
@@ -1315,7 +1328,7 @@ function refreshParts(c,det){
   const edge=document.querySelector('.tile[data-tile="'+CSS.escape(c.name)+'"] .edge');
   if(edge){ const ei=edge.querySelector('i'); if(c.total==null) edge.innerHTML=''; else if(ei){ ei.style.width=c.total.toFixed(1)+'%'; ei.style.background=tier(c.total); } else edge.innerHTML='<i style="width:'+c.total.toFixed(1)+'%;background:'+tier(c.total)+'"></i>'; }
 }
-// ===== 다락방: 정해둔 파티 순서대로 유물·행적 할 일 =====
+// ===== 파티 탭: 정해둔 파티 순서대로 유물·행적 할 일 =====
 const ATTIC_TEAMS=[
   ['환락',['은랑 LV.999','에이언즈★아하','효광','펄']],
   ['카스토리스',['카스토리스','키레네','트리비','히아킨']],
@@ -1328,7 +1341,7 @@ const ATTIC_TEAMS=[
   ['비소',['비소','토파즈','로빈','부현']],
 ];
 K.attic='hsr-jong5:attic';
-state.page=(location.hash==='#attic'||LS.get(K.attic+':page')==='attic')?'attic':'main';
+state.page=(location.hash==='#party'||location.hash==='#attic'||LS.get(K.attic+':page')==='attic')?'attic':'main';
 state.atOpen=new Set(LS.get(K.attic+':open')||[]); state.atAll=new Set();
 const atSheet=n=>state.setting.find(s=>s.n===n)||state.setting.find(s=>s.n===ALIAS[n]);
 function atTasks(n,c){
@@ -1372,12 +1385,23 @@ function atData(){
     return {pi,name,mem,tasks:all,p:mem.reduce((s,m)=>s+m.p,0)/mem.length,none:mem.filter(m=>!m.c).length};
   });
 }
+// 카드 아래 O/X: 광추 / 유물(4세트·몸통·신발) / 장신구(장신구 세트·구체·매듭) / 행적
+function atOX(n,c){
+  let ch=c?c.checks:null;
+  if(!c){ try{ const sh=atSheet(n), raw=state.chars.find(x=>keysFor(x).includes(norm(ALIAS[n]||n)));
+    if(sh&&raw){ const r=buildChecks(sh.builds[0],raw,n); ch=[r.lc,r.trace].filter(Boolean); } }catch(e){} }
+  const by=k=>(ch||[]).find(x=>x.k===k);
+  const grp=ks=>{ if(!c) return false; const xs=ks.map(by).filter(Boolean); return xs.length?xs.every(x=>x.ok):null; };
+  const one=k=>{ const x=by(k); return x?x.ok:null; };
+  return [['광추',one('광추')],['유물',grp(['4세트','몸통 주옵','신발 주옵'])],['장신구',grp(['장신구','구체 주옵','매듭 주옵'])],['행적',one('행적')]];
+}
 const AT_KIND={x:['x','X 해결'],main:['main','주옵'],num:['num','수치'],new:['new','처음부터']};
 function renderAttic(){
   const el=$('attic'); if(!el||state.page!=='attic') return;
   const D=atData();
-  const head='<div class="at-head"><span class="eyebrow">다락방</span><h2 id="attic-h" style="font-size:1.8rem">내가 정한 육성 순서</h2><p>정해둔 9개 파티를 순서대로, 각 캐릭터의 X 항목과 모자란 수치를 할 일로 줄 세웠어요. 위 파티부터 하나씩 끝내면 돼요. 세팅 기준으로 계산해요.</p></div>';
+  const head='<div class="at-head"><span class="eyebrow">파티</span><h2 id="attic-h" style="font-size:1.8rem">내가 정한 육성 순서</h2><p>정해둔 9개 파티를 순서대로, 각 캐릭터의 X 항목과 모자란 수치를 할 일로 줄 세웠어요. 위 파티부터 하나씩 끝내면 돼요. 세팅 기준으로 계산해요.</p></div>';
   if(!D){ el.innerHTML=head+'<div class="at-empty">진척도 탭에서 HoYoLAB 데이터를 먼저 붙여넣어 주세요.</div>'; return; }
+  state.atList=D.flatMap(d=>d.mem.filter(m=>m.c).map(m=>m.c));
   const first=D.find(d=>d.tasks.length);
   if(!state.atTouched && first && !state.atOpen.size) state.atOpen.add(first.pi);
   const next=first?first.tasks[0]:null;
@@ -1385,9 +1409,11 @@ function renderAttic(){
   const LIM=6;
   const parties=D.map(d=>{
     const open=state.atOpen.has(d.pi), all=state.atAll.has(d.pi);
-    const mems=d.mem.map(m=>m.c?'<div class="at-mem"><b>'+esc(m.n)+'</b><span class="mp" style="color:'+tier(m.p)+'">'+Math.round(m.p)+'%</span>'
-        +((x=>x?'<span class="mx">X '+x+'</span>':'')(m.c.checks.filter(x=>!x.ok&&!x.info&&x.k!=='광추').length))+'<span class="mbar"><i style="width:'+m.p.toFixed(1)+'%;background:'+tier(m.p)+'"></i></span></div>'
-      :'<div class="at-mem none"><b>'+esc(m.n)+'</b><span class="mp" style="color:var(--muted)">0%</span><span class="muted" style="font-size:.75rem">유물 없음</span><span class="mbar"></span></div>').join('');
+    const ox=v=>v==null?'<span class="at-ox na">—</span>':'<span class="at-ox '+(v?'o':'x')+'">'+(v?'O':'X')+'</span>';
+    const mems=d.mem.map(m=>{ const oxs='<div class="at-oxs">'+atOX(m.n,m.c).map(([k,v])=>'<span class="at-oxi">'+k+' '+ox(v)+'</span>').join('')+'</div>';
+      return m.c?'<div class="tile at-card'+(state.open===m.n?' open':'')+'" data-tile="'+esc(m.n)+'"><button type="button" class="tile-main" data-open="'+esc(m.n)+'" aria-expanded="'+(state.open===m.n)+'" aria-controls="detail"><span class="nm">'+esc(m.n)+'</span>'+(m.c.rank>0?'<span class="eid">+ '+m.c.rank+'</span>':'')+'<span class="mp" style="color:'+tier(m.p)+'">'+Math.round(m.p)+'%</span></button>'+oxs
+          +'<span class="edge" aria-hidden="true"><i style="width:'+m.p.toFixed(1)+'%;background:'+tier(m.p)+'"></i></span></div>'
+        :'<div class="tile at-card none" data-tile="'+esc(m.n)+'"><div class="tile-main" aria-disabled="true"><span class="nm">'+esc(m.n)+'</span><span class="mp" style="color:var(--muted)">0%</span></div><div class="at-nogear">유물 없음 · 열어볼 진척도가 아직 없어요</div>'+oxs+'<span class="edge" aria-hidden="true"></span></div>'; }).join('');
     const tasks=d.tasks.length?'<ol class="at-tasks">'+d.tasks.map((t,i)=>'<li class="at-task'+(i>=LIM?' extra':'')+'"><span class="tn">'+(i+1)+'</span><div><div class="tl"><span class="at-kind '+AT_KIND[t.kind][0]+'">'+AT_KIND[t.kind][1]+'</span><b>'+esc(t.who)+'</b><span>'+esc(t.what)+'</span></div>'
         +(t.detail?'<div class="td">'+esc(t.detail)+'</div>':'')+(t.farm?'<div class="tf">'+esc(t.farm)+'</div>':'')+'</div></li>').join('')+'</ol>'
         +(d.tasks.length>LIM?'<button type="button" class="at-more" data-atall="'+d.pi+'">'+(all?'접기':'남은 할 일 '+(d.tasks.length-LIM)+'개 더 보기')+'</button>':'')
@@ -1400,13 +1426,15 @@ function renderAttic(){
   }).join('');
   const rule='<details class="panel at-rule"><summary>순서를 정한 방법</summary><ol><li>파티는 정해둔 순서(1 → 9)</li><li>파티 안에서는 X(세트·주옵·행적) → 주옵 교체·강화 추천 → 모자란 수치가 큰 것 → 유물 없는 캐릭터</li><li>파티 %는 네 명의 수치 달성률 평균이고, 유물이 없는 캐릭터는 0%로 넣어요</li><li>광추는 유물·행적이 아니라서 할 일에 넣지 않아요</li><li>장비를 바꾸고 데이터를 다시 붙여넣으면 끝난 일은 자동으로 사라져요</li></ol></details>';
   el.innerHTML=head+nextH+parties+rule;
+  if(state.open) placePanel(false);
 }
 function setPage(pg){
+  if(state.page!==pg){ state.open=null; const od=$('detail'); if(od) od.remove(); }
   state.page=pg; LS.set(K.attic+':page',pg);
   document.body.classList.toggle('attic',pg==='attic');
   document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===pg)));
   if(pg==='attic') renderAttic();
-  history.replaceState(null,'',pg==='attic'?'#attic':location.pathname+location.search);
+  history.replaceState(null,'',pg==='attic'?'#party':location.pathname+location.search);
 }
 document.addEventListener('click',e=>{
   const pb=e.target.closest('[data-page]'); if(pb){ setPage(pb.dataset.page); window.scrollTo({top:0}); return; }

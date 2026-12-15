@@ -1287,9 +1287,14 @@ const gridClick=e=>{
   }
   const o=e.target.closest('[data-open]');
   if(o){
-    // 파티 탭: 접힌 파티의 캐릭터를 열면 그 파티도 같이 펼침
     const ps=o.closest('.at-party');
-    if(ps&&!ps.classList.contains('open')){ const ph=ps.querySelector('[data-atp]'), pi=+ph.dataset.atp; state.atTouched=true; state.atOpen.add(pi); LS.set(K.attic+':open',[...state.atOpen]); ps.classList.add('open'); ph.setAttribute('aria-expanded','true'); }
+    // 파티 탭: 다른 파티의 캐릭터를 열면 그 파티만 펼치고 나머지 파티는 접음
+    if(ps&&state.open!==o.dataset.open){
+      state.atTouched=true; state.atOpen.clear();
+      document.querySelectorAll('#attic .at-party').forEach(sec=>{ const ph=sec.querySelector('[data-atp]'), on=sec===ps;
+        if(on) state.atOpen.add(+ph.dataset.atp); sec.classList.toggle('open',on); ph.setAttribute('aria-expanded',String(on)); });
+      LS.set(K.attic+':open',[...state.atOpen]);
+    }
     state.open=state.open===o.dataset.open?null:o.dataset.open;
     const el=placePanel(true);
     if(el) el._ready.then(()=>{ if(el.isConnected) el.scrollIntoView({block:'nearest',behavior:RM()?'auto':'smooth'}) });

@@ -226,6 +226,11 @@ select{font:inherit;font-size:.88rem;padding:7px 10px;border-radius:9px;border:1
 .note{margin:0 16px 14px;padding:8px 10px;border-radius:8px;background:var(--gold-soft);font-size:.8rem}
 .missing{display:flex;flex-wrap:wrap;gap:8px}
 .tile.bare{border-style:dashed;background:var(--sunk)}
+#grid .tile.bare,#grid4 .tile.bare{border-style:solid;background:var(--surface)}
+#four-sec>summary{list-style:none;font-size:1.35rem}
+#four-sec>summary::-webkit-details-marker{display:none}
+.four-arrow{display:inline-block;font-size:.8rem;transition:transform .2s}
+#four-sec[open] .four-arrow{transform:rotate(90deg)}
 .tile.bare .tile-main{cursor:default;flex-wrap:wrap;row-gap:0}
 .baretag{flex-basis:100%;font-size:.72rem;color:var(--muted);font-weight:500}
 details.panel>summary{cursor:pointer;font-family:var(--display);font-size:1.15rem}
@@ -331,6 +336,7 @@ tr:last-child td{border-bottom:0}
           </div>
         </div>
       </details>
+      <p class="muted" style="margin:6px 0 0;font-size:.82rem">새 주소를 넣으면 그 주소에서 한 번만 읽어 저장하고, 다음 주소를 넣기 전까지 그대로 써요. 같은 주소의 내용이 바뀌었으면 "시트 불러오기"를 눌러 주세요.</p>
       <div class="status" id="sheet-status" role="status" aria-live="polite"></div>
       <div class="links">
         <div class="linkrow"><span class="muted">참고 글</span><a href="https://arca.live/b/hkstarrail/176040644?p=1" target="_blank" rel="noopener">아카라이브 스타레일 채널 · 붕스 세팅정리 글</a></div>
@@ -369,6 +375,11 @@ tr:last-child td{border-bottom:0}
     <p class="mode-note" id="mode-note"></p>
     <div class="grid" id="grid"></div>
   </section>
+
+  <details class="panel" id="four-sec" hidden>
+    <summary><span class="four-h">4성 캐릭터</span> <span class="four-arrow" aria-hidden="true">▶</span> <span class="muted" id="four-n" style="font-family:var(--body);font-size:.85rem"></span></summary>
+    <div class="grid" id="grid4" style="margin-top:12px"></div>
+  </details>
 
   <section class="panel" id="miss-sec" aria-labelledby="miss-h">
     <h2 id="miss-h">미보유 캐릭터</h2>
@@ -476,6 +487,9 @@ const SETS = {
 330:['아공간 이상 사물 수용소',['사물 수용소','수용소','이상 사물 수용소'],'속도 +6%, 속도 145 이상이면 전투 진입 후 아군 전체 격파 특수효과 +18% (중첩 불가)'],
 };
 const norm = s => String(s||'').replace(/[\s ]+/g,'');
+// 예전에 저장된 데이터에는 성급이 없어서 4성 이름으로 판단
+const FOUR_STAR=new Set(['Mar.7th','갤러거','계네빈','나타샤','단항','루카','링스','맥택','미샤','삼포','서벌','설의','소상','아를란','아스타','어공','정운','청작','페라','한아','헤르타','후크'].map(norm));
+const rarOf=c=>c.ra||(FOUR_STAR.has(norm(c.n))?4:5);
 const NICK = {}; for (const [id,v] of Object.entries(SETS)) for (const n of v[1]) NICK[norm(n)] = +id;
 
 // ===== 종결 탭 내장본 (2026-11-03 시트 기준, 캐릭명 정렬 보정) =====
@@ -551,7 +565,7 @@ function compact(raw){
       s:(r.properties||[]).filter(x=>!x.is_preview).map(x=>[x.property_type,num(x.value),x.times||0])});
     const rp=RP[a.id]||RP[String(a.id)];
     const tr=['Point01','Point02','Point03','Point04'].map(an=>{const k=(a.skills||[]).find(x=>x.point_type===2&&x.anchor===an);return k?k.level:null});
-    return {v:3,n:String(a.name).replace(/\u00a0/g,' '),id:a.id,r:a.rank,pt:a.base_type,st,base,tr,
+    return {v:3,n:String(a.name).replace(/\u00a0/g,' '),id:a.id,r:a.rank,ra:a.rarity,pt:a.base_type,st,base,tr,
       rec: rp ? {custom:!!rp.is_custom_property_valid, list:(rp.is_custom_property_valid?rp.custom_relic_properties:rp.recommend_relic_properties)||[]} : null,
       lc: a.equip ? {n:String(a.equip.name||'').replace(/\u00a0/g,' '),lv:a.equip.level,r:a.equip.rank,rar:a.equip.rarity} : null,
       rel:(a.relics||[]).map(piece),orn:(a.ornaments||[]).map(piece)};
@@ -992,7 +1006,7 @@ function analyze2(chars, jong, setting, mode){
   for (const n of names){
     const c=find(n);
     if (!c){ missing.push({name:n,why:'미보유'}); continue; }
-    if (!c.rel.length && !c.orn.length){ missing.push({name:n,why:'유물 미착용',rank:c.r}); continue; }
+    if (!c.rel.length && !c.orn.length){ missing.push({name:n,why:'유물 미착용',rank:c.r,ra:rarOf(c)}); continue; }
     const key=norm(ALIAS[n]||n), jr=jongBy[key], sc=setBy[key];
     const pick=sc?pickBuild(sc,c):null, sb=pick?pick.b:null, sr=pick?pick.r:null;
     const checks=[];
@@ -1012,7 +1026,7 @@ function analyze2(chars, jong, setting, mode){
       let ri=near;
       if (mem && routes.length>1){ const j=routes[mem.i]&&routes[mem.i].label===mem.label?mem.i:routes.findIndex(r=>r.label===mem.label); if(j>=0) ri=j; }
       const R=routes[ri];
-      done.push({name:n,rank:c.r,...R,routes:routes.length>1?routes:null,ri,near,
+      done.push({name:n,rank:c.r,ra:rarOf(c),...R,routes:routes.length>1?routes:null,ri,near,
         build:'',hy:c.rec&&c.rec.list.length?hits(c,c.rec.list):null,hyCustom:c.rec?c.rec.custom:false,hyList:c.rec?c.rec.list:[],
         lc:c.lc,gear:c.rel.concat(c.orn).map(p=>({pos:p.pos,set:setName(setOf(p)),lv:p.lv,m:p.m,s:p.s}))});
       continue;
@@ -1020,7 +1034,7 @@ function analyze2(chars, jong, setting, mode){
     const allOk=checks.every(x=>x.ok||x.info);
     const hy=c.rec&&c.rec.list.length?hits(c,c.rec.list):null;
     const sh=sb&&sb.subs.length?hits(c,sb.subs):null;
-    done.push({name:n,rank:c.r,total,items,checks,allOk,complete:allOk&&(total==null||total>=99.95),note,
+    done.push({name:n,rank:c.r,ra:rarOf(c),total,items,checks,allOk,complete:allOk&&(total==null||total>=99.95),note,
       build:sb&&sc.builds.length>1?sb.label:'',hy,hyCustom:c.rec?c.rec.custom:false,hyList:c.rec?c.rec.list:[],sh,shList:sb?sb.subs:[],
       rec:recommend2(trow,c,sb,mode==='jong'&&jr&&jr.orb!=null?jr.orb:null,mode==='jong'),
       sub:subRank(c,c.rec&&c.rec.list.length?c.rec.list:(sb?sb.subs:[])),
@@ -1096,33 +1110,36 @@ function render(){
   if(state.isExample){
     $('summary').innerHTML=['평균 수치 달성률','세트·주옵·행적 모두 O',(jm?'종결':'세팅')+' 달성','평균 유효 부옵 명중'].map(l=>'<div class="stat"><span>'+l+'</span><b>—</b></div>').join('');
     $('grid').innerHTML='<div class="empty">아직 데이터가 없어요. 위의 "내 데이터 넣기"에 HoYoLAB 데이터를 붙여넣으면 여기에 캐릭터별 진척도가 나와요.</div>';
-    $('miss-sec').hidden=true; return;
+    $('miss-sec').hidden=true; $('four-sec').hidden=true; return;
   }
   $('miss-sec').hidden=false;
-  const withT=done.filter(c=>c.total!=null), avg=withT.length?withT.reduce((a,b)=>a+b.total,0)/withT.length:0;
-  const okAll=done.filter(c=>c.allOk).length, full=done.filter(c=>c.complete).length;
-  const hy=done.filter(c=>c.hy), hav=hy.length?hy.reduce((a,b)=>a+b.hy.total,0)/hy.length:0;
-  const ds=Object.values(state.deltas).filter(v=>Math.abs(v)>=0.05);
+  const done5=done.filter(c=>c.ra!==4);   // 요약 숫자는 5성만
+  const withT=done5.filter(c=>c.total!=null), avg=withT.length?withT.reduce((a,b)=>a+b.total,0)/withT.length:0;
+  const okAll=done5.filter(c=>c.allOk).length, full=done5.filter(c=>c.complete).length;
+  const hy=done5.filter(c=>c.hy), hav=hy.length?hy.reduce((a,b)=>a+b.hy.total,0)/hy.length:0;
   $('summary').innerHTML=[
     ['평균 수치 달성률',avg.toFixed(1)+'%'],
-    ['세트·주옵·행적 모두 O',okAll+' / '+done.length+'명'],
+    ['세트·주옵·행적 모두 O',okAll+' / '+done5.length+'명'],
     [(jm?'종결':'세팅')+' 달성',full+'명'],
     ['평균 유효 부옵 명중',hav.toFixed(1)],
   ].map(([l,v])=>'<div class="stat"><span>'+l+'</span><b>'+v+'</b></div>').join('');
-  let list=done.slice();
+  // 유물을 안 낀 보유 캐릭터도 같은 카드 자리에 두고 같이 정렬(계산값이 없으니 달성률 순에서는 0%로 봄)
+  const bare=res.missing.filter(m=>m.why==='유물 미착용').map(m=>({name:m.name,rank:m.rank||0,ra:m.ra||5,bare:true,total:null}));
+  let list=done.concat(bare);
   if(state.filter==='todo')list=list.filter(c=>!c.complete);
   if(state.filter==='done')list=list.filter(c=>c.complete);
   const T=c=>c.total==null?-1:c.total;
   const cmp=state.sort==='high'?(a,b)=>T(b)-T(a):state.sort==='low'?(a,b)=>T(a)-T(b):state.sort==='hits'?(a,b)=>((b.hy||{}).total||0)-((a.hy||{}).total||0):(a,b)=>a.name.localeCompare(b.name,'ko');
   list.sort((a,b)=>(state.fav.has(b.name)-state.fav.has(a.name))||cmp(a,b)||a.name.localeCompare(b.name,'ko'));
-  state.list=list;
-  // 유물을 안 낀 보유 캐릭터: 계산은 못 하니 진척도 맨 뒤에 '유물 미착용'으로만 표시
-  // 즐겨찾기는 둘 다 맨 위, 그다음 계산된 캐릭터, 맨 뒤에 유물 미착용
-  const bare=state.filter==='done'?[]:res.missing.filter(m=>m.why==='유물 미착용').map(m=>({name:m.name,rank:m.rank||0,bare:true}))
-    .sort((a,b)=>a.name.localeCompare(b.name,'ko'));
-  const favs=list.filter(c=>state.fav.has(c.name)), favB=bare.filter(c=>state.fav.has(c.name));
-  const all=favs.concat(favB,list.filter(c=>!state.fav.has(c.name)),bare.filter(c=>!state.fav.has(c.name)));
-  $('grid').innerHTML=all.length?all.map(c=>c.bare?bareTile(c):tile(c)).join(''):'<div class="empty">'+(state.filter==='done'?'아직 달성한 캐릭터가 없어요.':'해당하는 캐릭터가 없어요.')+'</div>';
+  const l5=list.filter(c=>c.ra!==4), l4=list.filter(c=>c.ra===4);
+  state.list=l5.concat(l4);
+  const empty='<div class="empty">'+(state.filter==='done'?'아직 달성한 캐릭터가 없어요.':'해당하는 캐릭터가 없어요.')+'</div>';
+  const cards=a=>a.map(c=>c.bare?bareTile(c):tile(c)).join('');
+  $('grid').innerHTML=l5.length?cards(l5):empty;
+  const n4=done.concat(bare).filter(c=>c.ra===4).length;
+  $('four-sec').hidden=!n4;
+  $('four-n').textContent=n4?n4+'명':'';
+  $('grid4').innerHTML=l4.length?cards(l4):empty;
   placePanel();
   const hasTB=res.done.concat(res.missing).some(m=>/^개척자•/.test(m.name)&&(m.why!=='미보유'));
   $('missing').innerHTML=res.missing.filter(m=>m.why==='미보유').sort((a,b)=>a.name.localeCompare(b.name,'ko'))
@@ -1252,7 +1269,7 @@ function placePanel(anim){
   document.querySelectorAll('.tile.open').forEach(x=>{x.classList.remove('open');x.querySelector('.tile-main').setAttribute('aria-expanded','false')});
   const inAt=state.page==='attic';
   const c=state.open&&((inAt?state.atList:state.list)||[]).find(x=>x.name===state.open);
-  const tiles=[...document.querySelectorAll(inAt?'#attic .tile':'#grid .tile')], i=c?tiles.findIndex(x=>x.dataset.tile===c.name):-1;
+  const tiles=[...document.querySelectorAll(inAt?'#attic .tile':'#grid .tile, #grid4 .tile')], i=c?tiles.findIndex(x=>x.dataset.tile===c.name):-1;
   if(!c||i<0){ state.open=c?state.open:null; if(old){ anim?slideOut(old):old.remove(); } return null; }
   const top=tiles[i].offsetTop; let last=i; while(last+1<tiles.length&&tiles[last+1].offsetTop===top) last++;
   let el, from=0;
@@ -1276,10 +1293,10 @@ function ingest(text){
   $('paste').value='';
 }
 const stamp=()=>new Date().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
-function useSheet(kind,rows,how){
+function useSheet(kind,rows,how,url){
   try{
-    if(kind==='jong'){const j=parseJongRows(rows);state.jong=j;state.jongSrc=j.length+'명 · '+how+' '+stamp();LS.set(K.jong,{data:j,src:state.jongSrc});status('sheet-status','종결 탭에서 캐릭터 '+j.length+'명을 읽었어요.','ok')}
-    else{const s=parseSettingRows(rows);state.setting=s;state.setSrc=s.length+'명 · '+how+' '+stamp();LS.set(K.set,{data:s,src:state.setSrc});status('sheet-status','세팅 탭에서 캐릭터 '+s.length+'명('+s.reduce((a,b)=>a+b.builds.length,0)+'개 빌드)을 읽었어요.','ok')}
+    if(kind==='jong'){const j=parseJongRows(rows);state.jong=j;state.jongSrc=j.length+'명 · '+how+' '+stamp();LS.set(K.jong,{data:j,src:state.jongSrc,url});status('sheet-status','종결 탭에서 캐릭터 '+j.length+'명을 읽었어요.','ok')}
+    else{const s=parseSettingRows(rows);state.setting=s;state.setSrc=s.length+'명 · '+how+' '+stamp();LS.set(K.set,{data:s,src:state.setSrc,url});status('sheet-status','세팅 탭에서 캐릭터 '+s.length+'명('+s.reduce((a,b)=>a+b.builds.length,0)+'개 빌드)을 읽었어요.','ok')}
     recompute(); return true;
   }catch(e){status('sheet-status',(kind==='jong'?'종결':'세팅')+' 탭으로 읽지 못했어요: '+e.message+'. 탭 전체를 복사했는지, 맞는 칸에 넣었는지 확인해 주세요.','err');return false}
 }
@@ -1292,15 +1309,27 @@ function saveUrls(){LS.set(K.urls,{set:$('url-set').value,jong:$('url-jong').val
 function goodLink(){const v=$('url-good').value.trim();$('good-link').innerHTML=/^https:\/\/docs\.google\.com\/spreadsheets\//.test(v)?'<a href="'+esc(v)+'" target="_blank" rel="noopener">이정도면 잘 키웠다 시트 열기</a>':(v?'<span class="muted">구글 스프레드시트 주소가 아니에요</span>':'')}
 $('sheet-load').addEventListener('click',async()=>{
   saveUrls(); status('sheet-status','불러오는 중…'); let ok=0;
-  for (const [kind,id] of [['set','url-set'],['jong','url-jong']]){ try{ if(useSheet(kind,await fetchSheet(kind,$(id).value),'불러옴')) ok++; }catch(e){} }
+  for (const [kind,id] of [['set','url-set'],['jong','url-jong']]){ try{ const u=$(id).value; if(useSheet(kind,await fetchSheet(kind,u),'불러옴',u)) ok++; }catch(e){} }
   if(ok<2){ $('sheet-paste-box').open=true; status('sheet-status','이 페이지에서는 시트에 직접 접속할 수 없어요. 아래 방법대로 탭을 복사해 붙여넣어 주세요.','err'); }
 });
 for (const kind of ['set','jong']){
   $('paste-'+kind).addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&t.trim()){e.preventDefault();if(useSheet(kind,parseDelimited(t,'\t'),'붙여넣음'))$('paste-'+kind).value=''}});
   $('file-'+kind).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const t=String(r.result);useSheet(kind,parseDelimited(t,t.split('\n')[0].includes('\t')||t.includes('\t')?'\t':','),'파일')};r.readAsText(f);e.target.value=''});
 }
-$('sheet-builtin').addEventListener('click',()=>{LS.del(K.jong);LS.del(K.set);Object.assign(state,{jong:JONG,jongSrc:BUILTIN_SRC,setting:SETTING_BUILTIN,setSrc:BUILTIN_SRC});recompute();status('sheet-status','내장 기준으로 되돌렸어요.','ok')});
+$('sheet-builtin').addEventListener('click',()=>{LS.set(K.jong,{builtin:true,url:$('url-jong').value});LS.set(K.set,{builtin:true,url:$('url-set').value});Object.assign(state,{jong:JONG,jongSrc:BUILTIN_SRC,setting:SETTING_BUILTIN,setSrc:BUILTIN_SRC});recompute();status('sheet-status','내장 기준으로 되돌렸어요.','ok')});
 ['url-set','url-jong','url-good'].forEach(id=>$(id).addEventListener('change',saveUrls));
+// 마지막으로 넣은 주소에서 한 번만 읽고, 그 뒤로는 새 주소를 넣기 전까지 저장된 내용을 그대로 씀
+async function loadIfNewUrl(quiet){
+  const msgs=[];
+  for (const [kind,id,key,nm] of [['set','url-set',K.set,'세팅'],['jong','url-jong',K.jong,'종결']]){
+    const u=$(id).value.trim(), saved=LS.get(key);
+    if(!u || (saved&&saved.url===u)) continue;
+    try{ if(useSheet(kind,await fetchSheet(kind,u),'불러옴',u)) msgs.push(nm+' 탭 '+(kind==='set'?state.setting.length:state.jong.length)+'명'); }
+    catch(e){ if(!quiet){ $('sheet-paste-box').open=true; status('sheet-status','새 주소의 '+nm+' 탭에 접속하지 못했어요. 아래 방법대로 탭을 복사해 붙여넣어 주세요.','err'); return; } }
+  }
+  if(msgs.length) status('sheet-status','새 주소에서 시트를 한 번 읽어 저장했어요('+msgs.join(', ')+'). 다음 주소를 넣기 전까지 이 내용을 그대로 써요.','ok');
+}
+['url-set','url-jong'].forEach(id=>$(id).addEventListener('change',()=>loadIfNewUrl(false)));
 $('url-good').addEventListener('input',goodLink);
 $('run').addEventListener('click',()=>{const t=$('paste').value;if(!t.trim()){status('status','먼저 붙여넣기 칸에 데이터를 넣어 주세요.','err');return}ingest(t)});
 $('paste').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&t.trim().startsWith('{')){e.preventDefault();ingest(t)}});
@@ -1353,7 +1382,7 @@ const gridClick=e=>{
   }
   if(e.target.closest('[data-close]')) closePanel();
 };
-$('grid').addEventListener('click',gridClick); $('attic').addEventListener('click',gridClick);
+$('grid').addEventListener('click',gridClick); $('grid4').addEventListener('click',gridClick); $('attic').addEventListener('click',gridClick);
 // 루트를 바꿨을 때: 머리(%·막대)·장비 현황·공통 칸만 새로 그리고, 카드 막대도 맞춤
 function refreshParts(c,det){
   const tmp=document.createElement('div'); tmp.innerHTML=detail(c);
@@ -1505,16 +1534,8 @@ const ss=LS.get(K.set);if(ss&&Array.isArray(ss.data)){state.setting=ss.data;stat
 const saved=LS.get(K.data);if(saved&&Array.isArray(saved.chars)&&saved.chars[0]&&saved.chars[0].v===3)Object.assign(state,{chars:saved.chars,isExample:false,when:saved.when});
 recompute();
 setPage(state.page);
-// 페이지를 열 때마다 저장된 주소로 시트 최신본을 읽어옴(읽기만). 새 줄·새 캐릭터도 그대로 반영됨.
-// 접속이 안 되는 곳(아티팩트 미리보기 등)에서는 조용히 저장된 기준을 씀
-(async()=>{
-  let ok=0;
-  for (const [kind,id] of [['set','url-set'],['jong','url-jong']]){
-    try{ const rows=await fetchSheet(kind,$(id).value); if(useSheet(kind,rows,'자동')) ok++; }catch(e){}
-  }
-  if(ok===2) status('sheet-status','페이지를 열면서 시트 최신본을 자동으로 읽었어요. 세팅 탭 '+state.setting.length+'명, 종결 탭 '+state.jong.length+'명이에요.','ok');
-  else if(!ok) status('sheet-status','시트에 자동으로 접속하지 못해서 저장된 기준을 쓰고 있어요.','');
-})();
+// 주소를 바꿔 두고 아직 읽지 않았으면(예전 판에서 주소만 바꾼 경우) 한 번만 읽음
+loadIfNewUrl(true);
 </script>
 
 </body>

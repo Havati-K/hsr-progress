@@ -374,6 +374,7 @@ tr:last-child td{border-bottom:0}
     <h2 id="miss-h">미보유 캐릭터</h2>
     <p class="muted" style="margin:0;font-size:.88rem">기준 시트에 있지만 계정에 없는 캐릭터예요. 개척자는 지금 고른 운명의 길만 계산하고, 나머지 길은 여기에 "다른 운명의 길"로 표시돼요. 유물을 안 낀 보유 캐릭터는 위 진척도에 "유물 미착용"으로 나와요.</p>
     <div class="missing" id="missing"></div>
+    <div id="unknown" hidden style="display:grid;gap:6px;margin-top:8px;font-size:.88rem"></div>
   </section>
 
   <details class="panel" id="rules">
@@ -975,7 +976,15 @@ function keysFor(c){
 // mode: 'jong'(종결 탭 기준) | 'set'(세팅 탭 기준)
 function analyze2(chars, jong, setting, mode){
   const by={}; for (const c of chars) for (const k of keysFor(c)) by[k]=c;
-  const find=n=>by[norm(ALIAS[n]||n)];
+  // 시트 이름과 HoYoLAB 이름이 조금 달라도(예: '엘렌' ↔ '엘렌 조') 하나로만 좁혀지면 같은 캐릭터로 봄
+  const sk=n=>norm(ALIAS[n]||n), loose=k=>k.replace(/[•·.★]/g,'');
+  const sheetKeys=new Set(setting.map(x=>sk(x.n)).concat(jong.map(x=>sk(x.n))));
+  const unmatched=chars.filter(c=>!keysFor(c).some(k=>sheetKeys.has(k)));
+  const fuzzyCache={};
+  const fuzzy=k=>{ if(k in fuzzyCache) return fuzzyCache[k]; const b=loose(k);
+    const cs=b.length<2?[]:unmatched.filter(c=>{const a=loose(norm(c.n)); return a.startsWith(b)||(a.length>=2&&b.startsWith(a));});
+    return fuzzyCache[k]=cs.length===1?cs[0]:null; };
+  const find=n=>by[sk(n)]||fuzzy(sk(n));
   const setBy={}; for (const s of setting) setBy[norm(ALIAS[s.n]||s.n)]=s;
   const jongBy={}; for (const j of jong) jongBy[norm(ALIAS[j.n]||j.n)]=j;
   const names = mode==='jong' ? jong.map(j=>j.n) : setting.map(s=>s.n);
@@ -1018,7 +1027,10 @@ function analyze2(chars, jong, setting, mode){
       lc:c.lc, gear:c.rel.concat(c.orn).map(p=>({pos:p.pos,set:setName(setOf(p)),lv:p.lv,m:p.m,s:p.s})),
       useful:c.rec&&c.rec.list.length?c.rec.list:(sb?sb.subs:[])});
   }
-  return {done,missing};
+  // 계정에는 있는데 세팅·종결 탭 어디에도 이름이 안 맞는 캐릭터
+  const used=new Set(setting.concat(jong).map(x=>find(x.n)).filter(Boolean));
+  const unknown=unmatched.filter(c=>!used.has(c)).map(c=>c.n);
+  return {done,missing,unknown};
 }
 
 // ===== 부옵 교체 우선순위 =====
@@ -1115,6 +1127,9 @@ function render(){
   const hasTB=res.done.concat(res.missing).some(m=>/^개척자•/.test(m.name)&&(m.why!=='미보유'));
   $('missing').innerHTML=res.missing.filter(m=>m.why==='미보유').sort((a,b)=>a.name.localeCompare(b.name,'ko'))
     .map(m=>'<span class="pill">'+esc(m.name)+(hasTB&&/^개척자•/.test(m.name)?' <span class="muted">다른 운명의 길</span>':'')+'</span>').join('')||'<span class="muted">없음</span>';
+  const unk=res.unknown||[];
+  $('unknown').hidden=!unk.length;
+  $('unknown').innerHTML=unk.length?'<b>시트에서 이름을 못 찾은 보유 캐릭터</b> <span class="muted">시트 이름과 HoYoLAB 이름이 달라서 계산에서 빠졌어요. 알려주시면 이름을 이어둘게요.</span><div class="missing">'+unk.map(n=>'<span class="pill">'+esc(n)+'</span>').join('')+'</div>':'';
 }
 function recLine(r){
   const ch=r.changes.map(c=>c[0]+' '+c[1]+' → '+c[2]).join(', ');
@@ -1490,6 +1505,16 @@ const ss=LS.get(K.set);if(ss&&Array.isArray(ss.data)){state.setting=ss.data;stat
 const saved=LS.get(K.data);if(saved&&Array.isArray(saved.chars)&&saved.chars[0]&&saved.chars[0].v===3)Object.assign(state,{chars:saved.chars,isExample:false,when:saved.when});
 recompute();
 setPage(state.page);
+// 페이지를 열 때마다 저장된 주소로 시트 최신본을 읽어옴(읽기만). 새 줄·새 캐릭터도 그대로 반영됨.
+// 접속이 안 되는 곳(아티팩트 미리보기 등)에서는 조용히 저장된 기준을 씀
+(async()=>{
+  let ok=0;
+  for (const [kind,id] of [['set','url-set'],['jong','url-jong']]){
+    try{ const rows=await fetchSheet(kind,$(id).value); if(useSheet(kind,rows,'자동')) ok++; }catch(e){}
+  }
+  if(ok===2) status('sheet-status','페이지를 열면서 시트 최신본을 자동으로 읽었어요. 세팅 탭 '+state.setting.length+'명, 종결 탭 '+state.jong.length+'명이에요.','ok');
+  else if(!ok) status('sheet-status','시트에 자동으로 접속하지 못해서 저장된 기준을 쓰고 있어요.','');
+})();
 </script>
 
 </body>

@@ -336,7 +336,7 @@ tr:last-child td{border-bottom:0}
           </div>
         </div>
       </details>
-      <p class="muted" style="margin:6px 0 0;font-size:.82rem">새 주소를 넣으면 그 주소에서 한 번만 읽어 저장하고, 다음 주소를 넣기 전까지 그대로 써요. 같은 주소의 내용이 바뀌었으면 "시트 불러오기"를 눌러 주세요.</p>
+      <p class="muted" style="margin:6px 0 0;font-size:.82rem">페이지를 열거나 계정 데이터를 넣으면 같은 주소에서도 변경 사항을 확인해요. 내장 기준이나 직접 넣은 탭은 주소를 바꾸거나 ‘시트 불러오기’를 누를 때까지 유지해요.</p>
       <div class="status" id="sheet-status" role="status" aria-live="polite"></div>
       <div class="links">
         <div class="linkrow"><span class="muted">참고 글</span><a href="https://arca.live/b/hkstarrail/176040644?p=1" target="_blank" rel="noopener">아카라이브 스타레일 채널 · 붕스 세팅정리 글</a></div>
@@ -373,6 +373,11 @@ tr:last-child td{border-bottom:0}
       </div>
     </div>
     <p class="mode-note" id="mode-note"></p>
+    <details id="other-mode" class="steps" hidden style="margin-bottom:12px">
+      <summary id="other-summary"></summary>
+      <p class="muted" id="other-names"></p>
+      <button type="button" id="other-switch"></button>
+    </details>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -981,33 +986,54 @@ function recommend2(trow, ch, sb, orbForce, gainOnly){
   const lv=out.filter(x=>x.kind==='level'), sw=out.filter(x=>x.kind==='swap').sort((a,b)=>(b.forced-a.forced)||(b.d-a.d));
   return lv.concat(sw.slice(0,4));
 }
+// 공백, 구분점, 각주 차이와 알려진 줄임말을 양쪽에 똑같이 적용한다.
+function characterKey(name){
+  const n=norm(name).replace(/[\u200B-\u200D\uFEFF]/g,'').replace(SUP,'').replace(/[·ㆍ・]/g,'•');
+  if(n==='엘렌'||n==='엘렌•조') return '엘렌조';
+  return Object.hasOwn(ALIAS,n)?ALIAS[n]:n;
+}
 function keysFor(c){
-  const k=[norm(c.n)];
-  if (c.n==='개척자') k.push(norm('개척자•'+PATHN[c.pt]));
-  if (/^Mar\./.test(c.n)) k.push(norm('Mar.7•'+PATHN[c.pt]));
+  const k=[characterKey(c.n)];
+  if (c.n==='개척자') k.push(characterKey('개척자•'+PATHN[c.pt]));
+  if (/^Mar\./.test(c.n)) k.push(characterKey('Mar.7•'+PATHN[c.pt]));
   return k;
+}
+// 탭별로 정확한 이름을 먼저 배정하고, 양쪽 모두 후보가 하나일 때만 약칭을 연결한다.
+function matchTab(rows,chars){
+  const byKey=new Map(), matches=new Map(), taken=new Set();
+  for(const c of chars) for(const key of keysFor(c)) byKey.set(key,c);
+  for(const row of rows){
+    const c=byKey.get(characterKey(row.n));
+    if(c && !taken.has(c)){matches.set(row,c); taken.add(c)}
+  }
+  const free=chars.filter(c=>!taken.has(c));
+  const candidates=new Map();
+  for(const row of rows){
+    const key=characterKey(row.n);
+    if(byKey.has(key)||key.length<2||key.includes('•')) continue;
+    for(const c of free){
+      const name=characterKey(c.n);
+      if(name.length<2||name.includes('•')||!(name.startsWith(key)||key.startsWith(name))) continue;
+      if(!candidates.has(row)) candidates.set(row,[]);
+      candidates.get(row).push(c);
+    }
+  }
+  const options=[...candidates.values()].flat();
+  for(const [row,cs] of candidates)
+    if(cs.length===1 && options.indexOf(cs[0])===options.lastIndexOf(cs[0])) matches.set(row,cs[0]);
+  return matches;
 }
 // mode: 'jong'(종결 탭 기준) | 'set'(세팅 탭 기준)
 function analyze2(chars, jong, setting, mode){
-  const by={}; for (const c of chars) for (const k of keysFor(c)) by[k]=c;
-  // 시트 이름과 HoYoLAB 이름이 조금 달라도(예: '엘렌' ↔ '엘렌 조') 하나로만 좁혀지면 같은 캐릭터로 봄
-  const sk=n=>norm(ALIAS[n]||n), loose=k=>k.replace(/[•·.★]/g,'');
-  const sheetKeys=new Set(setting.map(x=>sk(x.n)).concat(jong.map(x=>sk(x.n))));
-  const unmatched=chars.filter(c=>!keysFor(c).some(k=>sheetKeys.has(k)));
-  const fuzzyCache={};
-  const fuzzy=k=>{ if(k in fuzzyCache) return fuzzyCache[k]; const b=loose(k);
-    const cs=b.length<2?[]:unmatched.filter(c=>{const a=loose(norm(c.n)); return a.startsWith(b)||(a.length>=2&&b.startsWith(a));});
-    return fuzzyCache[k]=cs.length===1?cs[0]:null; };
-  const find=n=>by[sk(n)]||fuzzy(sk(n));
-  const setBy={}; for (const s of setting) setBy[norm(ALIAS[s.n]||s.n)]=s;
-  const jongBy={}; for (const j of jong) jongBy[norm(ALIAS[j.n]||j.n)]=j;
-  const names = mode==='jong' ? jong.map(j=>j.n) : setting.map(s=>s.n);
+  const setMatches=matchTab(setting,chars), jongMatches=matchTab(jong,chars);
+  const setByChar=new Map([...setMatches].map(([row,c])=>[c,row]));
+  const jm=mode==='jong', active=jm?jongMatches:setMatches;
   const done=[], missing=[];
-  for (const n of names){
-    const c=find(n);
+  for (const row of (jm?jong:setting)){
+    const n=row.n, c=active.get(row);
     if (!c){ missing.push({name:n,why:'미보유'}); continue; }
     if (!c.rel.length && !c.orn.length){ missing.push({name:n,why:'유물 미착용',rank:c.r,ra:rarOf(c)}); continue; }
-    const key=norm(ALIAS[n]||n), jr=jongBy[key], sc=setBy[key];
+    const jr=jm?row:null, sc=setByChar.get(c);
     const pick=sc?pickBuild(sc,c):null, sb=pick?pick.b:null, sr=pick?pick.r:null;
     const checks=[];
     if (mode==='jong'){
@@ -1041,10 +1067,11 @@ function analyze2(chars, jong, setting, mode){
       lc:c.lc, gear:c.rel.concat(c.orn).map(p=>({pos:p.pos,set:setName(setOf(p)),lv:p.lv,m:p.m,s:p.s})),
       useful:c.rec&&c.rec.list.length?c.rec.list:(sb?sb.subs:[])});
   }
-  // 계정에는 있는데 세팅·종결 탭 어디에도 이름이 안 맞는 캐릭터
-  const used=new Set(setting.concat(jong).map(x=>find(x.n)).filter(Boolean));
-  const unknown=unmatched.filter(c=>!used.has(c)).map(c=>c.n);
-  return {done,missing,unknown};
+  const here=new Set(active.values()), other=jm?setMatches:jongMatches;
+  const elsewhere=[...other].filter(([,c])=>!here.has(c)).map(([row])=>row.n);
+  const used=new Set([...here,...other.values()]);
+  const unknown=chars.filter(c=>!used.has(c)).map(c=>c.n);
+  return {done,missing,unknown,elsewhere};
 }
 
 // ===== 부옵 교체 우선순위 =====
@@ -1107,6 +1134,11 @@ function render(){
     +(state.baseTs?'<span class="muted">변화량은 '+esc(new Date(state.baseTs).toLocaleString('ko-KR'))+' 대비</span>':'');
   $('mode-note').textContent=jm?'종결 탭에 있는 한정 캐릭터를 종결 세트·수치로 봐요. 부위별 주옵과 행적은 세팅 탭 기준이에요. 이름을 누르면 그 줄 아래에 자세한 내용이 펼쳐지고, ☆를 누르면 즐겨찾기가 되어 맨 위에 와요.'
     :'세팅 탭에 있는 모든 캐릭터를 세팅 탭의 세트·주옵·수치로 봐요. 이름을 누르면 그 줄 아래에 자세한 내용이 펼쳐지고, ☆를 누르면 즐겨찾기가 되어 맨 위에 와요.';
+  const otherName=jm?'세팅':'종결';
+  $('other-mode').hidden=state.isExample||!res.elsewhere.length;
+  $('other-summary').textContent=otherName+' 기준만 있는 보유 캐릭터 '+res.elsewhere.length+'명';
+  $('other-names').textContent=res.elsewhere.join(' · ');
+  $('other-switch').textContent=otherName+' 기준으로 보기';
   if(state.isExample){
     $('summary').innerHTML=['평균 수치 달성률','세트·주옵·행적 모두 O',(jm?'종결':'세팅')+' 달성','평균 유효 부옵 명중'].map(l=>'<div class="stat"><span>'+l+'</span><b>—</b></div>').join('');
     $('grid').innerHTML='<div class="empty">아직 데이터가 없어요. 위의 "내 데이터 넣기"에 HoYoLAB 데이터를 붙여넣으면 여기에 캐릭터별 진척도가 나와요.</div>';
@@ -1146,7 +1178,7 @@ function render(){
     .map(m=>'<span class="pill">'+esc(m.name)+(hasTB&&/^개척자•/.test(m.name)?' <span class="muted">다른 운명의 길</span>':'')+'</span>').join('')||'<span class="muted">없음</span>';
   const unk=res.unknown||[];
   $('unknown').hidden=!unk.length;
-  $('unknown').innerHTML=unk.length?'<b>시트에서 이름을 못 찾은 보유 캐릭터</b> <span class="muted">시트 이름과 HoYoLAB 이름이 달라서 계산에서 빠졌어요. 알려주시면 이름을 이어둘게요.</span><div class="missing">'+unk.map(n=>'<span class="pill">'+esc(n)+'</span>').join('')+'</div>':'';
+  $('unknown').innerHTML=unk.length?'<b>기준을 찾지 못한 보유 캐릭터</b> <span class="muted">두 탭에 기준이 없거나 이름을 확실히 연결할 수 없어 계산에서 제외했어요.</span><div class="missing">'+unk.map(n=>'<span class="pill">'+esc(n)+'</span>').join('')+'</div>':'';
 }
 function recLine(r){
   const ch=r.changes.map(c=>c[0]+' '+c[1]+' → '+c[2]).join(', ');
@@ -1285,51 +1317,122 @@ function status(id,msg,kind){const s=$(id);s.textContent=msg;s.className='status
 function ingest(text){
   let raw;try{raw=JSON.parse(text.trim())}catch(e){status('status','JSON으로 읽을 수 없어요. Network 탭에서 Copy response로 복사했는지 확인해 주세요.','err');return}
   if(raw&&raw.retcode!=null&&raw.retcode!==0){status('status','HoYoLAB 응답이 오류예요 (retcode '+raw.retcode+'). 페이지를 새로고침한 뒤 다시 복사해 주세요.','err');return}
-  let chars;try{chars=compact(raw).filter(c=>c.rel.length||c.orn.length||true)}catch(e){status('status','캐릭터 목록이 없는 응답이에요. info?server=… 요청의 응답을 복사해 주세요.','err');return}
+  let chars;try{chars=compact(raw)}catch(e){status('status','캐릭터 목록이 없는 응답이에요. info?server=… 요청의 응답을 복사해 주세요.','err');return}
   const when=new Date().toLocaleString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
   LS.set(K.data,{chars,when});
   Object.assign(state,{chars,isExample:false,when}); recompute();
-  status('status','캐릭터 '+chars.length+'명을 읽었어요. 지금 기준으로 '+state.result.done.length+'명을 계산했어요.','ok');
+  status('status','캐릭터 '+chars.length+'명을 읽었어요.','ok');
+  refreshSheets();
   $('paste').value='';
 }
 const stamp=()=>new Date().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
-function useSheet(kind,rows,how,url){
+const tabs={
+  set:{label:'세팅',data:'setting',src:'setSrc',parse:parseSettingRows},
+  jong:{label:'종결',data:'jong',src:'jongSrc',parse:parseJongRows}
+};
+const sheetUrl=kind=>$('url-'+kind).value.trim();
+const pinned=new Set(Object.keys(tabs).filter(kind=>{
+  const saved=LS.get(K[kind]);
+  return saved && (saved.builtin||saved.manual||(!saved.url&&saved.data)) &&
+    (!saved.url||saved.url.trim()===sheetUrl(kind));
+}));
+function applySheet(kind,data,how,url,manual=false){
+  const tab=tabs[kind], prev=state[tab.data];
+  const old=new Map(prev.map(r=>[characterKey(r.n),JSON.stringify(r)]));
+  const added=data.filter(r=>!old.has(characterKey(r.n))).map(r=>r.n);
+  const edited=data.filter(r=>old.has(characterKey(r.n))&&old.get(characterKey(r.n))!==JSON.stringify(r)).length;
+  const keys=new Set(data.map(r=>characterKey(r.n)));
+  const removed=prev.filter(r=>!keys.has(characterKey(r.n))).length;
+  const changed=JSON.stringify(prev)!==JSON.stringify(data);
+  const saved=LS.get(K[kind]);
+  const msg=[tab.label+' '+data.length+'명'];
+  if(added.length) msg.push('추가 '+added.slice(0,5).join(', ')+(added.length>5?' 외 '+(added.length-5)+'명':''));
+  if(edited) msg.push('수정 '+edited+'명');
+  if(removed>0) msg.push('제외 '+removed+'명');
+  if(!changed) msg.push('변경 없음');
+  else if(!added.length&&!edited&&!removed) msg.push('순서 변경');
+  if(manual) pinned.add(kind); else pinned.delete(kind);
+  if(changed || manual || !saved?.data || saved.manual || saved.url!==url){
+    const src=data.length+'명 · '+how+' '+stamp();
+    state[tab.data]=data;
+    state[tab.src]=src;
+    LS.set(K[kind],{data,src,url,manual});
+    return {message:msg.join(' · '),updated:true};
+  }
+  return {message:msg.join(' · '),updated:false};
+}
+let sheetRequest=0;
+function useSheet(kind,rows,how){
   try{
-    if(kind==='jong'){const j=parseJongRows(rows);state.jong=j;state.jongSrc=j.length+'명 · '+how+' '+stamp();LS.set(K.jong,{data:j,src:state.jongSrc,url});status('sheet-status','종결 탭에서 캐릭터 '+j.length+'명을 읽었어요.','ok')}
-    else{const s=parseSettingRows(rows);state.setting=s;state.setSrc=s.length+'명 · '+how+' '+stamp();LS.set(K.set,{data:s,src:state.setSrc,url});status('sheet-status','세팅 탭에서 캐릭터 '+s.length+'명('+s.reduce((a,b)=>a+b.builds.length,0)+'개 빌드)을 읽었어요.','ok')}
-    recompute(); return true;
-  }catch(e){status('sheet-status',(kind==='jong'?'종결':'세팅')+' 탭으로 읽지 못했어요: '+e.message+'. 탭 전체를 복사했는지, 맞는 칸에 넣었는지 확인해 주세요.','err');return false}
+    const data=tabs[kind].parse(rows);
+    sheetRequest++;
+    const result=applySheet(kind,data,how,sheetUrl(kind),true);
+    recompute();
+    status('sheet-status',result.message,'ok');
+    return true;
+  }catch(e){status('sheet-status',tabs[kind].label+' 탭을 읽지 못했어요. '+e.message,'err');return false}
 }
 async function fetchSheet(kind,url){
-  const u=sheetCsvUrl(url); if(!u) throw new Error('주소');
-  const r=await fetch(u,{method:'GET',credentials:'omit',cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
-  return parseDelimited(await r.text(),',');
+  const u=sheetCsvUrl(url); if(!u) throw new Error('시트 주소를 확인해 주세요');
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const r=await fetch(u,{method:'GET',credentials:'omit',cache:'no-store',signal:controller.signal});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return tabs[kind].parse(parseDelimited(await r.text(),','));
+  }finally{clearTimeout(timer)}
+}
+// 두 탭을 모두 확인한 뒤 한 번만 계산한다. 늦게 도착한 이전 요청은 무시한다.
+async function refreshSheets(force=false){
+  const jobs=Object.keys(tabs).filter(k=>force||(!pinned.has(k)&&sheetUrl(k)))
+    .map(kind=>({kind,url:sheetUrl(kind)}));
+  const id=++sheetRequest;
+  if(!jobs.length){status('sheet-status',pinned.size?'직접 선택한 기준을 유지하고 있어요.':'시트 주소를 넣어 주세요.');return;}
+  status('sheet-status','최신 기준 확인 중…');
+  const results=await Promise.allSettled(jobs.map(j=>fetchSheet(j.kind,j.url)));
+  if(id!==sheetRequest) return;
+  let updated=false, failed=false;
+  const messages=[];
+  results.forEach((result,i)=>{
+    const {kind,url}=jobs[i];
+    if(url!==sheetUrl(kind)) return;
+    if(result.status==='rejected'){
+      failed=true;
+      const err=result.reason;
+      const reason=err.name==='AbortError'?'시간 초과':err instanceof TypeError?'네트워크 오류':err.message;
+      messages.push(tabs[kind].label+' 조회 실패 ('+reason+') · 기존 기준 유지');
+      return;
+    }
+    const applied=applySheet(kind,result.value,'불러옴',url);
+    messages.push(applied.message);
+    updated=updated||applied.updated;
+  });
+  if(updated) recompute();
+  if(failed&&force) $('sheet-paste-box').open=true;
+  status('sheet-status',messages.join(' / '),failed?'err':'ok');
 }
 function saveUrls(){LS.set(K.urls,{set:$('url-set').value,jong:$('url-jong').value,good:$('url-good').value});goodLink()}
 function goodLink(){const v=$('url-good').value.trim();$('good-link').innerHTML=/^https:\/\/docs\.google\.com\/spreadsheets\//.test(v)?'<a href="'+esc(v)+'" target="_blank" rel="noopener">이정도면 잘 키웠다 시트 열기</a>':(v?'<span class="muted">구글 스프레드시트 주소가 아니에요</span>':'')}
-$('sheet-load').addEventListener('click',async()=>{
-  saveUrls(); status('sheet-status','불러오는 중…'); let ok=0;
-  for (const [kind,id] of [['set','url-set'],['jong','url-jong']]){ try{ const u=$(id).value; if(useSheet(kind,await fetchSheet(kind,u),'불러옴',u)) ok++; }catch(e){} }
-  if(ok<2){ $('sheet-paste-box').open=true; status('sheet-status','이 페이지에서는 시트에 직접 접속할 수 없어요. 아래 방법대로 탭을 복사해 붙여넣어 주세요.','err'); }
-});
+$('sheet-load').addEventListener('click',()=>{saveUrls();refreshSheets(true)});
 for (const kind of ['set','jong']){
   $('paste-'+kind).addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&t.trim()){e.preventDefault();if(useSheet(kind,parseDelimited(t,'\t'),'붙여넣음'))$('paste-'+kind).value=''}});
   $('file-'+kind).addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const t=String(r.result);useSheet(kind,parseDelimited(t,t.split('\n')[0].includes('\t')||t.includes('\t')?'\t':','),'파일')};r.readAsText(f);e.target.value=''});
 }
-$('sheet-builtin').addEventListener('click',()=>{LS.set(K.jong,{builtin:true,url:$('url-jong').value});LS.set(K.set,{builtin:true,url:$('url-set').value});Object.assign(state,{jong:JONG,jongSrc:BUILTIN_SRC,setting:SETTING_BUILTIN,setSrc:BUILTIN_SRC});recompute();status('sheet-status','내장 기준으로 되돌렸어요.','ok')});
-['url-set','url-jong','url-good'].forEach(id=>$(id).addEventListener('change',saveUrls));
-// 마지막으로 넣은 주소에서 한 번만 읽고, 그 뒤로는 새 주소를 넣기 전까지 저장된 내용을 그대로 씀
-async function loadIfNewUrl(quiet){
-  const msgs=[];
-  for (const [kind,id,key,nm] of [['set','url-set',K.set,'세팅'],['jong','url-jong',K.jong,'종결']]){
-    const u=$(id).value.trim(), saved=LS.get(key);
-    if(!u || (saved&&saved.url===u)) continue;
-    try{ if(useSheet(kind,await fetchSheet(kind,u),'불러옴',u)) msgs.push(nm+' 탭 '+(kind==='set'?state.setting.length:state.jong.length)+'명'); }
-    catch(e){ if(!quiet){ $('sheet-paste-box').open=true; status('sheet-status','새 주소의 '+nm+' 탭에 접속하지 못했어요. 아래 방법대로 탭을 복사해 붙여넣어 주세요.','err'); return; } }
+$('sheet-builtin').addEventListener('click',()=>{
+  sheetRequest++;
+  for(const kind of Object.keys(tabs)){
+    pinned.add(kind);
+    LS.set(K[kind],{builtin:true,url:sheetUrl(kind)});
   }
-  if(msgs.length) status('sheet-status','새 주소에서 시트를 한 번 읽어 저장했어요('+msgs.join(', ')+'). 다음 주소를 넣기 전까지 이 내용을 그대로 써요.','ok');
+  Object.assign(state,{jong:JONG,jongSrc:BUILTIN_SRC,setting:SETTING_BUILTIN,setSrc:BUILTIN_SRC});
+  recompute();
+  status('sheet-status','내장 기준을 사용해요. ‘시트 불러오기’를 누르면 최신 기준을 확인해요.','ok');
+});
+$('url-good').addEventListener('change',saveUrls);
+for(const kind of Object.keys(tabs)){
+  $('url-'+kind).addEventListener('change',()=>{
+    saveUrls(); pinned.delete(kind); refreshSheets();
+  });
 }
-['url-set','url-jong'].forEach(id=>$(id).addEventListener('change',()=>loadIfNewUrl(false)));
 $('url-good').addEventListener('input',goodLink);
 $('run').addEventListener('click',()=>{const t=$('paste').value;if(!t.trim()){status('status','먼저 붙여넣기 칸에 데이터를 넣어 주세요.','err');return}ingest(t)});
 $('paste').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&t.trim().startsWith('{')){e.preventDefault();ingest(t)}});
@@ -1522,6 +1625,7 @@ function closePanel(){
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&state.open) closePanel(); });
 let rsT=null; window.addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(state.open)placePanel()},120)});
+$('other-switch').addEventListener('click',()=>{ $('f-all').click(); $(state.mode==='jong'?'m-set':'m-jong').click(); });
 document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{state.mode=b.dataset.m;LS.set(K.mode,state.mode);recompute()}));
 document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{state.filter=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
 $('sort').addEventListener('change',e=>{state.sort=e.target.value;render()});
@@ -1534,8 +1638,8 @@ const ss=LS.get(K.set);if(ss&&Array.isArray(ss.data)){state.setting=ss.data;stat
 const saved=LS.get(K.data);if(saved&&Array.isArray(saved.chars)&&saved.chars[0]&&saved.chars[0].v===3)Object.assign(state,{chars:saved.chars,isExample:false,when:saved.when});
 recompute();
 setPage(state.page);
-// 주소를 바꿔 두고 아직 읽지 않았으면(예전 판에서 주소만 바꾼 경우) 한 번만 읽음
-loadIfNewUrl(true);
+// 저장된 카드부터 보여 주고 같은 주소도 다시 확인한다.
+refreshSheets();
 </script>
 
 </body>
